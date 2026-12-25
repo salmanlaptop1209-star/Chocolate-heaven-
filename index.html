@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<!--
+════════════════════════════════════════════════════════════════════════
+  CHOCOLATE HEAVEN DESSERT POINT - index.html
+  Stall at Jetty, Nani Daman | Timing 7 PM - 11 PM | 100% Pure Veg & Eggless
+════════════════════════════════════════════════════════════════════════
+
+  OWNER SETUP GUIDE (one time, about 15 minutes)
+  ─────────────────────────────────────────────
+  STEP 1: Go to https://console.firebase.google.com and sign in with
+          your Google account. Click "Add project", name it anything
+          (example: chocolate-heaven-reviews), continue with default
+          options and create the project.
+
+  STEP 2: In the left menu open Build - Realtime Database.
+          Click "Create database", pick a location near India
+          (asia-southeast1 or asia-south1 if listed), choose
+          "Start in locked mode" and enable.
+
+  STEP 3: Go to the "Rules" tab of the database and PASTE the rules
+          printed at the bottom of this comment, replacing
+          YOUR_OWNER_UID with your own UID (see Step 5).
+          Click "Publish".
+
+  STEP 4: In the left menu open Build - Authentication - Sign-in method.
+          Enable "Email/Password". Then go to the "Users" tab, click
+          "Add user" and create YOUR login (the email and password you
+          will use to delete bad reviews).
+
+  STEP 5: Still in Authentication - Users, copy the "User UID" of the
+          account you just created and paste it into the rules where it
+          says YOUR_OWNER_UID, then publish the rules again.
+
+  STEP 6: Go to Project settings (gear icon) - General - Your apps.
+          Click the Web icon (</>), register an app nickname like
+          "chocolate-heaven-site", and copy the config values into the
+          firebaseConfig object in the SCRIPT section near the bottom
+          of this file (apiKey, authDomain, databaseURL, projectId,
+          appId).
+
+  STEP 7: Upload this index.html to any free host (GitHub Pages,
+          Netlify Drop, or Firebase Hosting). Done!
+
+  HOW IT WORKS AFTER SETUP
+  ────────────────────────
+  * Anyone can read reviews and post one (name + 1-5 stars + comment).
+  * Spam protection: hidden honeypot field, 60 second cooldown per
+    device, and length limits enforced in both the page and the rules.
+  * You sign in on the page with your owner email and password. Only
+    then do the red Delete buttons appear on reviews. Nobody else can
+    delete anything, even from a browser console.
+  * The QR codes in the "Scan & Share" section generate automatically
+    from the real live address of the published page, with PNG download
+    buttons. While the file is opened locally you will see
+    "Publish the site to get QR codes" instead.
+
+  FIREBASE SECURITY RULES (paste into Realtime Database - Rules)
+  ──────────────────────────────────────────────────────────────
+  {
+    "rules": {
+      "reviews": {
+        ".read": true,
+        "$id": {
+          ".write": "!data.exists() || (auth != null && auth.uid === 'YOUR_OWNER_UID' && newData.exists())",
+          ".validate": "newData.hasChildren(['name','rating','comment','ts'])",
+          "name":    { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 30" },
+          "rating":  { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+          "comment": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 300" },
+          "ts":      { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$other":  { ".validate": false }
+        }
+      }
+    }
+  }
+════════════════════════════════════════════════════════════════════════
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chocolate Heaven Dessert Point | Jetty, Nani Daman</title>
+<meta name="description" content="Chocolate Heaven Dessert Point - 100% Pure Veg & Eggless chocolate dessert bowls in Jetty, Nani Daman. Open 7 PM to 11 PM. Home delivery available.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --choc-dark:#3b2415;
+  --choc:#4b2e1e;
+  --choc-mid:#6b4226;
+  --cream:#fff6ea;
+  --cream-2:#fdf0dd;
+  --pink:#e0475c;
+  --pink-dark:#c22f4b;
+  --gold:#d4a437;
+  --gold-light:#f0c96a;
+  --shadow:0 10px 30px rgba(59,36,21,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{font-family:'Poppins',sans-serif;background:var(--cream);color:var(--choc-dark);line-height:1.6;overflow-x:hidden}
+img{max-width:100%}
+h1,h2,h3{font-family:'Playfair Display',serif}
+a{text-decoration:none;color:inherit}
+section{padding:64px 20px;max-width:1100px;margin:0 auto}
+.section-title{text-align:center;font-size:clamp(1.8rem,5vw,2.6rem);color:var(--choc-dark);margin-bottom:8px}
+.section-sub{text-align:center;color:var(--choc-mid);margin-bottom:36px;font-weight:500}
+.gold-line{width:90px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--gold-light),var(--gold));margin:10px auto 0}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:50;background:rgba(59,36,21,.96);backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.nav-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:10px}
+.brand{font-family:'Playfair Display',serif;font-weight:800;color:var(--cream);font-size:1.05rem;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold-light)}
+.nav-links{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.nav-links a{color:var(--cream);font-size:.9rem;font-weight:500;opacity:.9;transition:color .25s}
+.nav-links a:hover{color:var(--gold-light)}
+.nav-order{background:var(--pink);padding:8px 16px;border-radius:30px;font-weight:600;color:#fff !important;box-shadow:0 4px 12px rgba(224,71,92,.4);transition:transform .2s, box-shadow .2s}
+.nav-order:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(224,71,92,.55)}
+@media(max-width:640px){.nav-links{gap:12px}.nav-links a{font-size:.8rem}.nav-order{padding:6px 12px}}
+
+/* ── HERO ── */
+.hero{position:relative;background:linear-gradient(160deg,#2c1a0e 0%,#4b2e1e 45%,#5d3a22 100%);color:var(--cream);text-align:center;padding:70px 20px 110px;max-width:none;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 15%,rgba(212,164,55,.16),transparent 45%),radial-gradient(circle at 85% 30%,rgba(224,71,92,.14),transparent 40%);pointer-events:none}
+.hero-content{position:relative;z-index:2;max-width:800px;margin:0 auto}
+.hero .hello{font-family:'Dancing Script',cursive;font-size:clamp(2.2rem,7vw,3.6rem);color:var(--gold-light);display:block;animation:fadeUp .8s ease both}
+.hero h1{font-size:clamp(2rem,7vw,3.4rem);margin:6px 0 4px;animation:fadeUp .8s .15s ease both}
+.hero .tagline{font-family:'Dancing Script',cursive;font-size:clamp(1.4rem,4.5vw,2.1rem);color:#ffb3c0;animation:fadeUp .8s .3s ease both}
+.badges{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:26px 0 30px;animation:fadeUp .8s .45s ease both}
+.badge{background:rgba(255,246,234,.1);border:1px solid rgba(240,201,106,.45);color:var(--cream);padding:8px 16px;border-radius:30px;font-size:.85rem;font-weight:500;display:flex;align-items:center;gap:7px}
+.badge .veg{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:2px solid #2ecc71;border-radius:4px}
+.badge .veg i{width:7px;height:7px;background:#2ecc71;border-radius:50%}
+.hero-btns{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;animation:fadeUp .8s .6s ease both}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 30px;border-radius:40px;font-weight:600;font-size:1rem;cursor:pointer;border:none;transition:transform .22s, box-shadow .22s;font-family:'Poppins',sans-serif}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-light));color:var(--choc-dark);box-shadow:0 8px 22px rgba(212,164,55,.4)}
+.btn-gold:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 12px 28px rgba(212,164,55,.55)}
+.btn-pink{background:linear-gradient(135deg,var(--pink),var(--pink-dark));color:#fff;box-shadow:0 8px 22px rgba(224,71,92,.4)}
+.btn-pink:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 12px 28px rgba(224,71,92,.55)}
+.float-berry{position:absolute;font-size:clamp(2rem,5vw,3.4rem);opacity:.9;z-index:1;animation:floaty 5s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.b1{top:12%;left:6%}
+.b2{top:22%;right:8%;animation-delay:1.2s;font-size:clamp(1.6rem,4vw,2.6rem)}
+.b3{bottom:30%;left:12%;animation-delay:2s;font-size:clamp(1.5rem,3.5vw,2.2rem)}
+.b4{bottom:38%;right:14%;animation-delay:.6s}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-18px) rotate(8deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CHOCOLATE DRIP DIVIDER ── */
+.drip-wrap{line-height:0;max-width:none;padding:0;margin-top:-1px}
+.drip-wrap svg{display:block;width:100%;height:64px}
+
+/* ── MENU ── */
+.menu-cat{font-size:clamp(1.3rem,4vw,1.7rem);color:var(--pink-dark);margin:36px 0 18px;text-align:center;position:relative}
+.menu-cat::after{content:"";display:block;width:60px;height:3px;background:var(--gold);border-radius:3px;margin:8px auto 0}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:18px}
+.card{background:#fff;border-radius:22px;padding:22px;box-shadow:var(--shadow);border:1px solid #f3e3cd;transition:transform .28s, box-shadow .28s;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--choc),var(--gold),var(--pink),var(--gold),var(--choc));background-size:300% 100%;animation:shimmer 6s linear infinite}
+@keyframes shimmer{to{background-position:300% 0}}
+.card:hover{transform:translateY(-7px);box-shadow:0 18px 40px rgba(59,36,21,.22)}
+.item-num{display:inline-block;background:var(--cream-2);color:var(--choc-mid);font-weight:600;font-size:.75rem;padding:3px 12px;border-radius:20px;margin-bottom:10px;align-self:flex-start;border:1px solid #ecd9bd}
+.card h4{font-size:1.08rem;margin-bottom:12px;min-height:52px;font-family:'Poppins',sans-serif;font-weight:600;color:var(--choc-dark)}
+.price{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;margin-top:auto}
+.price span{background:linear-gradient(135deg,#ffe9ee,#fff3f5);border:1px solid #f6c9d2;color:var(--pink-dark);font-weight:600;font-size:.88rem;padding:5px 14px;border-radius:20px}
+.price span.lg{background:linear-gradient(135deg,#fbf3df,#fdf8ec);border-color:#ecd9a8;color:#9a7414}
+.order-btn{width:100%;padding:12px;border-radius:14px;font-size:.92rem;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;box-shadow:0 6px 16px rgba(18,140,126,.35)}
+.order-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(18,140,126,.5)}
+
+/* ── REVIEWS ── */
+.avg-box{text-align:center;margin-bottom:28px}
+.avg-num{font-family:'Playfair Display',serif;font-size:3rem;font-weight:800;color:var(--gold);line-height:1}
+.avg-stars{font-size:1.6rem;color:var(--gold);letter-spacing:3px}
+.avg-count{color:var(--choc-mid);font-size:.9rem}
+.review-form,.owner-box{background:#fff;border-radius:22px;padding:24px;box-shadow:var(--shadow);border:1px solid #f3e3cd;margin:0 auto 26px;max-width:620px}
+.review-form h3,.owner-box h3{margin-bottom:14px;color:var(--choc-dark);font-size:1.2rem;font-family:'Poppins',sans-serif;font-weight:600}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px;color:var(--choc-mid)}
+.field input[type=text],.field input[type=email],.field input[type=password],.field textarea{width:100%;padding:12px 14px;border:2px solid #ecd9bd;border-radius:12px;font-family:'Poppins',sans-serif;font-size:.95rem;background:var(--cream);color:var(--choc-dark);transition:border-color .2s}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--gold)}
+.star-input{display:flex;gap:6px;flex-direction:row-reverse;justify-content:flex-end}
+.star-input input{display:none}
+.star-input label{font-size:2rem;color:#d9c7ab;cursor:pointer;transition:color .15s, transform .15s}
+.star-input input:checked ~ label,
+.star-input label:hover,.star-input label:hover ~ label{color:var(--gold);transform:scale(1.1)}
+.hp{position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden}
+.review-list{display:grid;gap:14px;max-width:620px;margin:0 auto}
+.review-card{background:#fff;border-radius:18px;padding:18px 20px;box-shadow:var(--shadow);border:1px solid #f3e3cd;animation:fadeUp .5s ease both}
+.review-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.review-name{font-weight:600;color:var(--choc-dark)}
+.review-stars{color:var(--gold);font-size:1rem;letter-spacing:2px}
+.review-date{font-size:.75rem;color:#a08a70}
+.review-text{color:var(--choc-mid);font-size:.95rem}
+.del-btn{display:none;background:var(--pink-dark);color:#fff;border:none;padding:5px 14px;border-radius:20px;font-size:.75rem;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif}
+body.owner .del-btn{display:inline-block}
+.form-msg{font-size:.85rem;margin-top:10px;font-weight:500;min-height:1.2em}
+.form-msg.ok{color:#1e9e52}.form-msg.err{color:var(--pink-dark)}
+.setup-note{background:#fff8e1;border:1px solid #ecd9a8;border-radius:14px;padding:14px 18px;font-size:.85rem;color:#8a6d1a;max-width:620px;margin:0 auto 20px}
+.owner-box summary{cursor:pointer;font-weight:600;color:var(--choc-mid);font-size:.9rem}
+.owner-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.btn-small{padding:9px 20px;font-size:.85rem;border-radius:26px}
+
+/* ── CONTACT ── */
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.contact-card{background:#fff;border-radius:22px;padding:26px 20px;text-align:center;box-shadow:var(--shadow);border:1px solid #f3e3cd;transition:transform .28s, box-shadow .28s}
+.contact-card:hover{transform:translateY(-6px)}
+.contact-ico{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:1.7rem;background:linear-gradient(135deg,var(--cream-2),#fff);border:2px solid var(--gold)}
+.contact-card h4{font-family:'Poppins',sans-serif;font-weight:600;margin-bottom:6px}
+.contact-card p{font-size:.88rem;color:var(--choc-mid);word-break:break-all}
+.contact-card a.mini{display:inline-block;margin-top:12px;background:var(--choc);color:var(--cream);padding:9px 22px;border-radius:24px;font-size:.82rem;font-weight:600;transition:background .2s, transform .2s}
+.contact-card a.mini:hover{background:var(--pink);transform:translateY(-2px)}
+
+/* ── QR ── */
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:22px;max-width:640px;margin:0 auto}
+.qr-card{background:#fff;border-radius:24px;padding:28px 20px;text-align:center;box-shadow:var(--shadow);border:1px solid #f3e3cd}
+.qr-card h4{font-family:'Poppins',sans-serif;font-weight:600;margin-bottom:4px}
+.qr-card p{font-size:.8rem;color:var(--choc-mid);margin-bottom:16px}
+.qr-box{width:220px;height:220px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;background:var(--cream);border-radius:16px;border:2px dashed #ecd9bd;padding:10px}
+.qr-box img,.qr-box canvas{width:200px !important;height:200px !important}
+.publish-note{max-width:640px;margin:0 auto;background:linear-gradient(135deg,#fbf3df,#fdf8ec);border:2px dashed var(--gold);border-radius:20px;padding:26px;text-align:center;color:#9a7414;font-weight:600}
+.hidden{display:none !important}
+
+/* ── FOOTER ── */
+footer{background:var(--choc-dark);color:var(--cream);text-align:center;padding:34px 20px;margin-top:40px}
+footer .f-brand{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:var(--gold-light)}
+footer p{font-size:.83rem;opacity:.8;margin-top:6px}
+footer .f-social{display:flex;justify-content:center;gap:14px;margin:14px 0}
+footer .f-social a{width:40px;height:40px;border-radius:50%;background:rgba(255,246,234,.1);display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:background .2s, transform .2s}
+footer .f-social a:hover{background:var(--pink);transform:translateY(-3px)}
+
+/* ── REVEAL ── */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease, transform .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+  .reveal{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-inner">
+    <span class="brand"><span class="dot"></span>🍫 Chocolate Heaven</span>
+    <div class="nav-links">
+      <a href="#menu">Menu</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#contact">Contact</a>
+      <a href="#qr">Scan &amp; Share</a>
+      <a class="nav-order" href="https://wa.me/919265952194?text=Hi%20Chocolate%20Heaven!%20I%20want%20to%20place%20an%20order.">Order Now</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<header class="hero" id="home">
+  <span class="float-berry b1">🍓</span>
+  <span class="float-berry b2">🍫</span>
+  <span class="float-berry b3">🍓</span>
+  <span class="float-berry b4">🧁</span>
+  <div class="hero-content">
+    <span class="hello">Welcome!</span>
+    <h1>Chocolate Heaven Dessert Point</h1>
+    <p class="tagline">Sweet Moments, Happy Hearts!</p>
+    <div class="badges">
+      <span class="badge"><span class="veg"><i></i></span> 100% Pure Veg &amp; Eggless</span>
+      <span class="badge">🕖 Open Daily: 7 PM – 11 PM</span>
+      <span class="badge">🛵 Home Delivery Available</span>
+    </div>
+    <div class="hero-btns">
+      <a class="btn btn-gold" href="#menu">View Menu 🍨</a>
+      <a class="btn btn-pink" href="https://wa.me/919265952194?text=Hi%20Chocolate%20Heaven!%20I%20want%20to%20place%20an%20order.">Order on WhatsApp 💬</a>
+    </div>
+  </div>
+</header>
+<div class="drip-wrap"><svg viewBox="0 0 1440 90" preserveAspectRatio="none" style="height:70px"><path fill="#3b2415" d="M0 0 H1440 V26 a 58,58 0 0 1 -116,0 a 30,30 0 0 1 -60,0 a 84,84 0 0 1 -168,0 a 42,42 0 0 1 -84,0 a 64,64 0 0 1 -128,0 a 36,36 0 0 1 -72,0 a 76,76 0 0 1 -152,0 a 48,48 0 0 1 -96,0 a 58,58 0 0 1 -116,0 a 30,30 0 0 1 -60,0 a 84,84 0 0 1 -168,0 a 42,42 0 0 1 -84,0 a 64,64 0 0 1 -128,0 V0 Z"/></svg></div>
+
+<!-- ═══ MENU ═══ -->
+<section id="menu">
+  <h2 class="section-title reveal">Our Menu</h2>
+  <p class="section-sub reveal">Freshly made chocolate bowls — choose Small or Large, order in one tap 🍓</p>
+  <div id="menuGrid"></div>
+</section>
+
+<!-- ═══ REVIEWS ═══ -->
+<section id="reviews">
+  <h2 class="section-title reveal">Customer Reviews</h2>
+  <p class="section-sub reveal">Real reviews from real customers 💛</p>
+  <div class="avg-box reveal">
+    <div class="avg-num" id="avgNum">–</div>
+    <div class="avg-stars" id="avgStars">☆☆☆☆☆</div>
+    <div class="avg-count" id="avgCount">No reviews yet — be the first!</div>
+  </div>
+  <div id="setupNote" class="setup-note hidden">⚙️ Reviews need a one-time Firebase setup — see the instructions at the top of this index.html file (owner only).</div>
+  <form class="review-form reveal" id="reviewForm" autocomplete="off">
+    <h3>Leave a Review ⭐</h3>
+    <div class="field">
+      <label for="revName">Your Name</label>
+      <input type="text" id="revName" maxlength="30" placeholder="e.g. Rahul Patel" required>
+    </div>
+    <div class="field">
+      <label>Your Rating</label>
+      <div class="star-input" id="starInput">
+        <input type="radio" id="s5" name="rating" value="5"><label for="s5">★</label>
+        <input type="radio" id="s4" name="rating" value="4"><label for="s4">★</label>
+        <input type="radio" id="s3" name="rating" value="3"><label for="s3">★</label>
+        <input type="radio" id="s2" name="rating" value="2"><label for="s2">★</label>
+        <input type="radio" id="s1" name="rating" value="1" checked><label for="s1">★</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="revComment">Your Comment</label>
+      <textarea id="revComment" rows="3" maxlength="300" placeholder="How was your dessert? 🍫" required></textarea>
+    </div>
+    <!-- honeypot: humans never see or fill this -->
+    <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="submit" class="btn btn-gold" id="revSubmit" style="width:100%">Post Review 🌟</button>
+    <div class="form-msg" id="formMsg"></div>
+  </form>
+  <details class="owner-box reveal">
+    <summary>🔐 Owner Login (only for the stall owner)</summary>
+    <div style="height:14px"></div>
+    <div id="ownerLoginWrap">
+      <div class="field">
+        <label for="ownerEmail">Owner Email</label>
+        <input type="email" id="ownerEmail" placeholder="your email" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="ownerPass">Password</label>
+        <input type="password" id="ownerPass" placeholder="your password" autocomplete="off">
+      </div>
+      <button type="button" class="btn btn-pink btn-small" id="ownerLoginBtn">Sign In</button>
+      <div class="form-msg" id="ownerMsg"></div>
+    </div>
+    <div id="ownerBar" class="owner-bar hidden">
+      <span style="font-weight:600;color:#1e9e52">✅ Signed in as owner — delete buttons are now active.</span>
+      <button type="button" class="btn btn-small btn-gold" id="ownerLogoutBtn">Sign Out</button>
+    </div>
+  </details>
+  <div class="review-list" id="reviewList"></div>
+</section>
+
+<!-- ═══ CONTACT ═══ -->
+<section id="contact">
+  <h2 class="section-title reveal">Find Us 📍</h2>
+  <p class="section-sub reveal">Come say hi — we are at the Jetty every evening!</p>
+  <div class="contact-grid">
+    <div class="contact-card reveal">
+      <div class="contact-ico">📞</div>
+      <h4>Call Us</h4>
+      <p>9265952194</p>
+      <a class="mini" href="tel:9265952194">Call Now</a>
+    </div>
+    <div class="contact-card reveal">
+      <div class="contact-ico">💬</div>
+      <h4>WhatsApp</h4>
+      <p>Fastest way to order</p>
+      <a class="mini" href="https://wa.me/919265952194">Chat / Order</a>
+    </div>
+    <div class="contact-card reveal">
+      <div class="contact-ico">📸</div>
+      <h4>Instagram</h4>
+      <p>@choklate_heaven_dessert_point_</p>
+      <a class="mini" href="https://www.instagram.com/choklate_heaven_dessert_point_">Follow Us</a>
+    </div>
+    <div class="contact-card reveal">
+      <div class="contact-ico">📍</div>
+      <h4>Our Stall</h4>
+      <p>Jetty, Nani Daman</p>
+      <a class="mini" href="https://www.google.com/maps/search/?api=1&amp;query=Jetty%2C%20Nani%20Daman%2C%20Daman">Open in Google Maps</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ QR CODES ═══ -->
+<section id="qr">
+  <h2 class="section-title reveal">Scan &amp; Share 📱</h2>
+  <p class="section-sub reveal">Let customers open your site or menu instantly</p>
+  <div id="qrLive" class="hidden">
+    <div class="qr-grid">
+      <div class="qr-card reveal">
+        <h4>🌐 Website QR</h4>
+        <p>Opens the full website</p>
+        <div class="qr-box" id="qrWeb"></div>
+        <button type="button" class="btn btn-gold btn-small" onclick="downloadQR('qrWeb','chocolate-heaven-website-qr.png')">Download PNG ⬇️</button>
+      </div>
+      <div class="qr-card reveal">
+        <h4>🍨 Menu QR</h4>
+        <p>Opens the menu directly</p>
+        <div class="qr-box" id="qrMenu"></div>
+        <button type="button" class="btn btn-gold btn-small" onclick="downloadQR('qrMenu','chocolate-heaven-menu-qr.png')">Download PNG ⬇️</button>
+      </div>
+    </div>
+  </div>
+  <div id="qrPending">
+    <div class="publish-note">🚀 <strong>Publish the site to get QR codes.</strong><br><span style="font-weight:400;font-size:.85rem">Once this page is live on the internet, the Website QR and Menu QR are generated automatically from the real live address (never a sample link), right here, with PNG download buttons.</span></div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="f-brand">🍫 Chocolate Heaven Dessert Point</div>
+  <p>Sweet Moments, Happy Hearts! • 100% Pure Veg &amp; Eggless</p>
+  <p>📍 Jetty, Nani Daman • 🕖 Daily 7 PM – 11 PM • 🛵 Home Delivery Available</p>
+  <div class="f-social">
+    <a href="https://wa.me/919265952194" aria-label="WhatsApp">💬</a>
+    <a href="https://www.instagram.com/choklate_heaven_dessert_point_" aria-label="Instagram">📸</a>
+    <a href="tel:9265952194" aria-label="Call">📞</a>
+  </div>
+  <p>Made with ❤️ in Daman</p>
+</footer>
+
+<!-- ═══ FIREBASE ═══ -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script>
+/* ═══════════════ 1. MENU DATA + RENDER ═══════════════ */
+const WA_NUMBER = "919265952194";
+const MENU = [
+  { cat: "Signature Chocolate Bowls", items: [
+    { n:1,  name:"Nutella Oreo Kitkat Bowl", s:220, l:300 },
+    { n:2,  name:"Mix Fruit & Dry Fruit Bowl", s:280, l:350 },
+    { n:3,  name:"Mix Fruit & Dry Fruit with Icecream", s:320, l:400 },
+    { n:4,  name:"Strawberry Chocolate Brownie Bowl", s:220, l:320 },
+    { n:5,  name:"Strawberry Chocolate Bowl", s:250, l:320 },
+    { n:6,  name:"Strawberry Nutella Brownie Bowl", s:280, l:380 },
+    { n:7,  name:"Strawberry Nutella Brownie with Icecream", s:350, l:450 },
+    { n:8,  name:"Strawberry Nutella Bowl with Icecream", s:300, l:400 },
+    { n:9,  name:"Kinder Joy Brownie Bowl", s:220, l:320 }
+  ]},
+  { cat: "Viral & Kunafa Specials", items: [
+    { n:10, name:"Kinder Joy Brownie with Icecream", s:280, l:380 },
+    { n:11, name:"London Viral Strawberry Glass", s:180, l:null },
+    { n:12, name:"London Viral Strawberry with Icecream", s:250, l:null },
+    { n:13, name:"Kunafa Pistachio Brownie Bowl", s:280, l:380 },
+    { n:14, name:"Kunafa Pistachio Brownie with Icecream", s:350, l:450 },
+    { n:15, name:"Strawberry Kunafa Pistachio Bowl", s:320, l:450 },
+    { n:16, name:"Strawberry Kunafa Pistachio with Icecream", s:380, l:480 },
+    { n:17, name:"Biscoff Brownie Bowl", s:250, l:380 },
+    { n:18, name:"Biscoff Brownie Bowl with Icecream", s:300, l:450 }
+  ]}
+];
+
+function buildMenu(){
+  const grid = document.getElementById("menuGrid");
+  MENU.forEach(group => {
+    const h = document.createElement("h3");
+    h.className = "menu-cat reveal";
+    h.textContent = group.cat;
+    grid.appendChild(h);
+    const row = document.createElement("div");
+    row.className = "menu-grid";
+    group.items.forEach(it => {
+      const card = document.createElement("div");
+      card.className = "card reveal";
+      const num = document.createElement("span");
+      num.className = "item-num";
+      num.textContent = "#" + it.n;
+      const name = document.createElement("h4");
+      name.textContent = it.name;
+      const price = document.createElement("div");
+      price.className = "price";
+      const ps = document.createElement("span");
+      ps.textContent = "Small ₹" + it.s;
+      price.appendChild(ps);
+      let msg = "Hello Chocolate Heaven! I would like to order: " + it.name + " (Small - Rs." + it.s + ")";
+      if (it.l){
+        const pl = document.createElement("span");
+        pl.className = "lg";
+        pl.textContent = "Large ₹" + it.l;
+        price.appendChild(pl);
+        msg += " or (Large - Rs." + it.l + ")";
+      }
+      const btn = document.createElement("a");
+      btn.className = "btn order-btn";
+      btn.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
+      btn.textContent = "Order on WhatsApp 💬";
+      card.appendChild(num);
+      card.appendChild(name);
+      card.appendChild(price);
+      card.appendChild(btn);
+      row.appendChild(card);
+    });
+    grid.appendChild(row);
+  });
+}
+buildMenu();
+
+/* ═══════════════ 2. REVEAL ANIMATIONS ═══════════════ */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting){ e.target.classList.add("visible"); io.unobserve(e.target); } });
+}, { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+/* ═══════════════ 3. REVIEWS (Firebase Realtime Database) ═══════════════ */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT",
+  appId: "YOUR_APP_ID"
+};
+const CONFIGURED = firebaseConfig.apiKey.indexOf("YOUR_") !== 0;
+let db = null, auth = null, isOwner = false;
+
+function esc(s){
+  const d = document.createElement("div");
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+function starsOf(n){
+  let out = "";
+  for (let i = 1; i <= 5; i++) out += (i <= n ? "★" : "☆");
+  return out;
+}
+
+const reviewList = document.getElementById("reviewList");
+const avgNum = document.getElementById("avgNum");
+const avgStars = document.getElementById("avgStars");
+const avgCount = document.getElementById("avgCount");
+
+function renderReviews(data){
+  let arr = [];
+  if (data) Object.keys(data).forEach(k => { arr.push({ key:k, ...data[k] }); });
+  arr.sort((a,b) => (b.ts||0) - (a.ts||0));
+  if (!arr.length){
+    reviewList.innerHTML = "";
+    avgNum.textContent = "–";
+    avgStars.textContent = "☆☆☆☆☆";
+    avgCount.textContent = "No reviews yet — be the first!";
+    return;
+  }
+  const sum = arr.reduce((t,r) => t + (Number(r.rating)||0), 0);
+  const avg = sum / arr.length;
+  avgNum.textContent = avg.toFixed(1);
+  avgStars.textContent = starsOf(Math.round(avg));
+  avgCount.textContent = "Based on " + arr.length + " review" + (arr.length===1?"":"s");
+  reviewList.innerHTML = arr.map(r => {
+    const d = r.ts ? new Date(r.ts).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "";
+    return '<div class="review-card">' +
+      '<div class="review-head"><span class="review-name">' + esc(r.name) + '</span>' +
+      '<span class="review-stars">' + starsOf(Number(r.rating)||0) + '</span>' +
+      '<button class="del-btn" onclick="deleteReview(\'' + r.key + '\')">Delete</button></div>' +
+      '<div class="review-text">' + esc(r.comment) + '</div>' +
+      '<div class="review-date">' + d + '</div></div>';
+  }).join("");
+}
+
+window.deleteReview = function(key){
+  if (!db || !isOwner) return;
+  if (confirm("Delete this review?")) db.ref("reviews/" + key).remove();
+};
+
+if (CONFIGURED){
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  auth = firebase.auth();
+  db.ref("reviews").on("value", snap => renderReviews(snap.val()));
+  auth.onAuthStateChanged(user => {
+    isOwner = !!user;
+    document.getElementById("ownerLoginWrap").classList.toggle("hidden", isOwner);
+    document.getElementById("ownerBar").classList.toggle("hidden", !isOwner);
+  });
+} else {
+  document.getElementById("setupNote").classList.remove("hidden");
+}
+
+/* review submit with spam protection */
+document.getElementById("reviewForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  const msgEl = document.getElementById("formMsg");
+  msgEl.className = "form-msg";
+  if (!CONFIGURED || !db){
+    msgEl.textContent = "Reviews are not set up yet — the owner must connect Firebase first.";
+    msgEl.classList.add("err");
+    return;
+  }
+  if (this.website && this.website.value){ /* honeypot filled: pretend success, store nothing */
+    this.reset();
+    msgEl.textContent = "Thank you for your review! 🌟";
+    msgEl.classList.add("ok");
+    return;
+  }
+  const name = document.getElementById("revName").value.trim();
+  const comment = document.getElementById("revComment").value.trim();
+  const rating = Number(document.querySelector('input[name="rating"]:checked').value);
+  if (name.length < 2 || name.length > 30){ msgEl.textContent = "Name must be 2–30 characters."; msgEl.classList.add("err"); return; }
+  if (comment.length < 5 || comment.length > 300){ msgEl.textContent = "Comment must be 5–300 characters."; msgEl.classList.add("err"); return; }
+  const last = Number(localStorage.getItem("chLastReview") || 0);
+  if (Date.now() - last < 60000){ msgEl.textContent = "Please wait a minute between reviews. 🙏"; msgEl.classList.add("err"); return; }
+  const btn = document.getElementById("revSubmit");
+  btn.disabled = true;
+  db.ref("reviews").push({
+    name: name, rating: rating, comment: comment, ts: firebase.database.ServerValue.TIMESTAMP
+  }).then(() => {
+    localStorage.setItem("chLastReview", String(Date.now()));
+    this.reset();
+    msgEl.textContent = "Thank you for your review! 🌟";
+    msgEl.classList.add("ok");
+  }).catch(err => {
+    msgEl.textContent = "Could not post: " + err.message;
+    msgEl.classList.add("err");
+  }).finally(() => { btn.disabled = false; });
+});
+
+/* owner login / logout */
+document.getElementById("ownerLoginBtn").addEventListener("click", function(){
+  const msgEl = document.getElementById("ownerMsg");
+  msgEl.className = "form-msg";
+  if (!auth){ msgEl.textContent = "Firebase is not configured yet."; msgEl.classList.add("err"); return; }
+  const email = document.getElementById("ownerEmail").value.trim();
+  const pass = document.getElementById("ownerPass").value;
+  auth.signInWithEmailAndPassword(email, pass).then(() => {
+    msgEl.textContent = "";
+    document.getElementById("ownerPass").value = "";
+  }).catch(err => {
+    msgEl.textContent = "Sign in failed: " + err.message;
+    msgEl.classList.add("err");
+  });
+});
+document.getElementById("ownerLogoutBtn").addEventListener("click", function(){
+  if (auth) auth.signOut();
+});
+
+/* ═══════════════ 4. QR CODES FROM THE REAL LIVE ADDRESS ═══════════════ */
+function downloadQR(containerId, filename){
+  const canvas = document.querySelector("#" + containerId + " canvas");
+  if (!canvas) return;
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+(function initQR(){
+  const isLive = /^https?:$/.test(location.protocol) &&
+                 location.hostname !== "localhost" &&
+                 location.hostname !== "127.0.0.1" &&
+                 location.hostname !== "";
+  if (!isLive) return; /* keep the "Publish the site" notice visible */
+  const base = location.origin + location.pathname;
+  const opts = { width:200, height:200, colorDark:"#3b2415", colorLight:"#fff6ea", correctLevel: QRCode.CorrectLevel.M };
+  new QRCode(document.getElementById("qrWeb"), Object.assign({ text: base }, opts));
+  new QRCode(document.getElementById("qrMenu"), Object.assign({ text: base + "#menu" }, opts));
+  document.getElementById("qrPending").classList.add("hidden");
+  document.getElementById("qrLive").classList.remove("hidden");
+})();
+</script>
+</body>
+</html>
